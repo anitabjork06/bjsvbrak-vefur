@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" width="100%" height="100%" role="img" aria-label="Merki Björgunarsveitarinnar Brákar Borgarbyggð">
+  <defs>
+    <filter id="shadow" x="-8%" y="-8%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-opacity="0.25" flood-color="#0b132b"/>
+    </filter>
+    <linearGradient id="shieldGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f8fafc"/>
+    </linearGradient>
+    <linearGradient id="seaGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#0369a1"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Skjaldarlögun (Shield background with outer border) -->
+  <path d="M 120 10 
+           C 160 10, 205 18, 220 38 
+           C 224 85, 222 170, 195 215 
+           C 165 255, 120 270, 120 270 
+           C 120 270, 75 255, 45 215 
+           C 18 170, 16 85, 20 38 
+           C 35 18, 80 10, 120 10 Z" 
+        fill="url(#shieldGrad)" 
+        stroke="#1e3a8a" 
+        stroke-width="5" 
+        filter="url(#shadow)" />
+
+  <!-- Innri rauð lína (Inner red stroke) -->
+  <path d="M 120 18 
+           C 156 18, 196 25, 210 42 
+           C 214 85, 212 165, 187 207 
+           C 160 244, 120 258, 120 258 
+           C 120 258, 80 244, 53 207 
+           C 28 165, 26 85, 30 42 
+           C 44 25, 84 18, 120 18 Z" 
+        fill="none" 
+        stroke="#dc2626" 
+        stroke-width="2.5" />
+
+  <!-- Borði / Texti efst: BJÖRGUNARSVEITIN -->
+  <path id="topCurve" d="M 38 46 Q 120 26 202 46" fill="none"/>
+  <text font-family="'Montserrat', 'Segoe UI', Arial, sans-serif" font-weight="800" font-size="11" fill="#1e3a8a" letter-spacing="2">
+    <textPath href="#topCurve" startOffset="50%" text-anchor="middle">BJÖRGUNARSVEITIN</textPath>
+  </text>
+
+  <!-- Brák Nafn í miðju að ofan -->
+  <text x="120" y="78" font-family="'Montserrat', 'Arial Black', Impact, sans-serif" font-weight="900" font-size="24" fill="#1e3a8a" text-anchor="middle" letter-spacing="3">BRÁK</text>
+
+  <!-- Björgunarhringur (Lifebuoy circle) -->
+  <g transform="translate(120, 138)">
+    <!-- Ytri hringur björgunarhrings -->
+    <circle cx="0" cy="0" r="52" fill="#ffffff" stroke="#1e3a8a" stroke-width="3"/>
+    <circle cx="0" cy="0" r="45" fill="none" stroke="#dc2626" stroke-width="8"/>
+    
+    <!-- Rauðar rendur á björgunarhring (4 stripes) -->
+    <path d="M -8 -45 L 8 -45 L 6 -52 L -6 -52 Z" fill="#b91c1c"/>
+    <path d="M -8 45 L 8 45 L 6 52 L -6 52 Z" fill="#b91c1c"/>
+    <path d="M -45 -8 L -45 8 L -52 6 L -52 -6 Z" fill="#b91c1c"/>
+    <path d="M 45 -8 L 45 8 L 52 6 L 52 -6 Z" fill="#b91c1c"/>
+
+    <!-- Innri sjóhringur (Inner water circle) -->
+    <circle cx="0" cy="0" r="41" fill="url(#seaGrad)" stroke="#1e3a8a" stroke-width="2"/>
+
+    <!-- Öldur í sjó (Waves) -->
+    <path d="M -40 8 Q -20 0 0 8 T 40 8 L 40 41 A 41 41 0 0 1 -40 41 Z" fill="#0369a1" opacity="0.8"/>
+    <path d="M -40 16 Q -20 10 0 16 T 40 16 L 40 41 A 41 41 0 0 1 -40 41 Z" fill="#0c4a6e"/>
+
+    <!-- Björgunarskip / Bátur (Rescue cutter) -->
+    <g transform="translate(0, -7)">
+      <!-- Skrokkar báts -->
+      <path d="M -26 6 L -20 16 L 24 16 L 28 8 L 22 6 Z" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
+      <path d="M -18 16 L -16 19 L 20 19 L 23 16 Z" fill="#dc2626"/>
+      <!-- Brú / yfirbygging -->
+      <path d="M -12 6 L -12 -5 L 4 -5 L 6 6 Z" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+      <rect x="-8" y="-2" width="5" height="4" fill="#0284c7" rx="1"/>
+      <rect x="0" y="-2" width="4" height="4" fill="#0284c7" rx="1"/>
+      <!-- Mastur og ratsjá -->
+      <line x1="-3" y1="-5" x2="-3" y2="-12" stroke="#0f172a" stroke-width="1.5"/>
+      <ellipse cx="-3" cy="-12" rx="4" ry="1.5" fill="#f59e0b"/>
+    </g>
+
+    <!-- Léttbátur / Gúmmíbátur að framan á öldum -->
+    <path d="M -22 22 Q -10 16 2 20 Q 14 24 24 20 L 22 26 Q 10 28 0 25 Q -12 22 -20 26 Z" fill="#ef4444" stroke="#ffffff" stroke-width="1"/>
+  </g>
+
+  <!-- Borði neðst með BORGARBYGGÐ -->
+  <g transform="translate(120, 228)">
+    <path d="M -75 -12 L 75 -12 C 85 -12 90 0 75 14 L -75 14 C -90 0 -85 -12 -75 -12 Z" 
+          fill="#ffffff" stroke="#1e3a8a" stroke-width="2"/>
+    <path d="M -70 -9 L 70 -9 C 78 -9 82 0 70 11 L -70 11 C -82 0 -78 -9 -70 -9 Z" 
+          fill="none" stroke="#dc2626" stroke-width="1"/>
+    <text x="0" y="4" font-family="'Montserrat', 'Segoe UI', Arial, sans-serif" font-weight="900" font-size="12" fill="#1e3a8a" text-anchor="middle" letter-spacing="2.5">BORGARBYGGÐ</text>
+  </g>
+</svg>
