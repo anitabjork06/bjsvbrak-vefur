@@ -17,7 +17,8 @@
     slideIndex: 0,
     slideTimer: null,
     lightboxList: [],
-    lightboxIndex: 0
+    lightboxIndex: 0,
+    instagramPosts: []
   };
 
   const elements = {
@@ -63,6 +64,112 @@
     return path ? encodeURI(path) : '';
   }
 
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function formatIsoDate(iso) {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const yyyy = d.getFullYear();
+    return `${dd}.${mm}.${yyyy}`;
+  }
+
+  function formatIsoTime(iso) {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mi = String(d.getMinutes()).padStart(2, '0');
+    return `${hh}:${mi}`;
+  }
+
+  function getBeholdPostImage(post, preferLarge) {
+    if (!post) return '';
+    if (post.sizes) {
+      if (preferLarge && post.sizes.large && post.sizes.large.mediaUrl) return post.sizes.large.mediaUrl;
+      if (post.sizes.medium && post.sizes.medium.mediaUrl) return post.sizes.medium.mediaUrl;
+      if (post.sizes.large && post.sizes.large.mediaUrl) return post.sizes.large.mediaUrl;
+      if (post.sizes.small && post.sizes.small.mediaUrl) return post.sizes.small.mediaUrl;
+    }
+    return post.thumbnailUrl || post.mediaUrl || '';
+  }
+
+  function mapBeholdPostToNews(post) {
+    const rawCaption = (post.prunedCaption || post.caption || '').trim();
+    const lines = rawCaption ? rawCaption.split(/\r?\n/).map(l => l.trim()).filter(Boolean) : [];
+    const firstLine = lines[0] || '';
+    const shortTitle = firstLine.length > 78 ? firstLine.slice(0, 75).trim() + '…' : firstLine;
+    const summaryText = rawCaption.length > 155 ? rawCaption.slice(0, 152).trim() + '…' : rawCaption;
+    const contentHtml = rawCaption
+      ? rawCaption.split(/\r?\n\s*\r?\n/).map(p => `<p>${escapeHtml(p).replace(/\r?\n/g, '<br>')}</p>`).join('')
+      : '';
+
+    const childImages = Array.isArray(post.children)
+      ? post.children.map(c => getBeholdPostImage(c, true)).filter(Boolean)
+      : [];
+
+    return {
+      id: `ig-${post.id}`,
+      isInstagram: true,
+      permalink: post.permalink || 'https://www.instagram.com/brak.bjorgunarsveit/',
+      mediaType: post.mediaType || 'IMAGE',
+      date: formatIsoDate(post.timestamp),
+      time: formatIsoTime(post.timestamp),
+      category: 'Instagram',
+      categoryEn: 'Instagram',
+      title: shortTitle,
+      titleEn: shortTitle,
+      image: getBeholdPostImage(post, false),
+      largeImage: getBeholdPostImage(post, true),
+      childImages,
+      isPoster: true,
+      summary: summaryText,
+      summaryEn: summaryText,
+      content: contentHtml,
+      contentEn: contentHtml,
+      author: '@brak.bjorgunarsveit',
+      authorEn: '@brak.bjorgunarsveit'
+    };
+  }
+
+  function getCombinedNews() {
+    const staticNews = (window.BRAK_DATA && window.BRAK_DATA.frettir) || [];
+    if (state.instagramPosts.length === 0) {
+      return staticNews;
+    }
+    // Fela handvirku flugeldasölufærsluna þegar hún kemur þegar sjálfkrafa af Instagram
+    const hasFlugeldasalaInIg = state.instagramPosts.some(p => p.permalink && p.permalink.includes('DhfJiBjRLHO'));
+    const filteredStatic = hasFlugeldasalaInIg
+      ? staticNews.filter(item => item.id !== '20261228')
+      : staticNews;
+    return [...state.instagramPosts, ...filteredStatic];
+  }
+
+  async function loadInstagramFeed() {
+    const url = window.BRAK_DATA && window.BRAK_DATA.info && window.BRAK_DATA.info.instagramFeedUrl;
+    if (!url) return;
+    try {
+      const res = await fetch(url, { cache: 'no-cache' });
+      if (!res.ok) return;
+      const data = await res.json();
+      const posts = Array.isArray(data) ? data : (Array.isArray(data.posts) ? data.posts : []);
+      if (posts.length > 0) {
+        state.instagramPosts = posts.map(mapBeholdPostToNews);
+        renderHomeNews();
+        renderNews();
+      }
+    } catch (_) {
+      // Ef ekki næst samband við Behold birtast sjálfgefnar fréttir áfram án villu
+    }
+  }
+
   function t(key) {
     const dict = window.BRAK_DATA && window.BRAK_DATA.i18n;
     if (!dict) return key;
@@ -85,6 +192,7 @@
     setupModals();
 
     applyLanguage(state.lang);
+    loadInstagramFeed();
 
     const initialHash = window.location.hash.replace('#', '') || 'forsida';
     navigateTo(initialHash, false);
@@ -395,37 +503,57 @@
   }
 
   /**
-   * Nýjustu fréttir á forsíðu
+   * Nýjustu fréttir á forsíðu (sjálfkrafa frá Instagram + fréttir Brákar)
    */
-  function renderHomeNews() {
-    if (!elements.homeNewsGrid || !window.BRAK_DATA) return;
-    const isEn = state.lang === 'en';
-    const featuredIds = ['20261228', '206692', '203807'];
-    const featured = featuredIds
-      .map(id => window.BRAK_DATA.frettir.find(f => f.id === id))
-      .filter(Boolean);
+  function renderNewsCardHtml(item, isEn, triggerAttr) {
+    const rawTitle = isEn ? item.titleEn : item.title;
+    const title = rawTitle || (item.isInstagram ? t('igDefaultTitle') : '');
+    const summary = isEn ? item.summaryEn : item.summary;
+    const category = isEn ? item.categoryEn : item.category;
+    const author = isEn ? item.authorEn : item.author;
+    const badge = item.mediaType === 'CAROUSEL_ALBUM' && item.childImages && item.childImages.length > 1
+      ? `<span class="news-media-badge">📷 ${item.childImages.length}</span>`
+      : (item.mediaType === 'VIDEO' ? `<span class="news-media-badge">▶</span>` : '');
 
-    elements.homeNewsGrid.innerHTML = featured.map(item => `
+    return `
       <div class="news-card">
         ${item.image ? `
           <div class="news-img-box ${item.isPoster ? 'is-poster' : ''}">
-            <img class="news-img" src="${item.image}" alt="${isEn ? item.titleEn : item.title}" loading="lazy" />
+            <img class="news-img" src="${item.image}" alt="${escapeHtml(title)}" loading="lazy" />
+            ${badge}
           </div>
-        ` : ''}
+        ` : `
+          <div class="news-img-box" style="background: linear-gradient(135deg, var(--color-navy) 0%, var(--color-navy-muted) 100%); display:flex; align-items:center; justify-content:center; color:#ffffff; font-weight:800; font-size:1.1rem; padding:0 1rem; text-align:center;">
+            <span>${t('brandFullName')}</span>
+          </div>
+        `}
         <div class="news-body">
           <div class="news-meta">
-            <span class="news-cat-tag">${isEn ? item.categoryEn : item.category}</span>
-            <span>📅 ${item.date}</span>
+            <span class="news-cat-tag">${escapeHtml(category)}</span>
+            <span>📅 ${escapeHtml(item.date)}</span>
           </div>
-          <h3 class="news-title">${isEn ? item.titleEn : item.title}</h3>
-          <p class="news-summary">${isEn ? item.summaryEn : item.summary}</p>
+          <h3 class="news-title">${escapeHtml(title)}</h3>
+          ${summary ? `<p class="news-summary">${escapeHtml(summary)}</p>` : '<div style="flex:1;"></div>'}
           <div class="news-footer">
-            <span class="news-author">${isEn ? item.authorEn : item.author}</span>
-            <button class="news-read-btn" data-open-news="${item.id}">${t('readMore')}</button>
+            <span class="news-author">${author ? (item.isInstagram ? escapeHtml(author) : `${t('authorPrefix')} ${escapeHtml(author)}`) : ''}</span>
+            <button class="news-read-btn" ${triggerAttr}="${escapeHtml(item.id)}">
+              ${item.isInstagram && !summary ? t('igOpenPost') : t('readMore')}
+            </button>
           </div>
         </div>
       </div>
-    `).join('');
+    `;
+  }
+
+  function renderHomeNews() {
+    if (!elements.homeNewsGrid || !window.BRAK_DATA) return;
+    const isEn = state.lang === 'en';
+    const allNews = getCombinedNews();
+    const featured = allNews.slice(0, 3);
+
+    elements.homeNewsGrid.innerHTML = featured
+      .map(item => renderNewsCardHtml(item, isEn, 'data-open-news'))
+      .join('');
   }
 
   /**
@@ -433,14 +561,14 @@
    */
   function renderNews() {
     if (!elements.newsContainer || !window.BRAK_DATA) return;
-    const { frettir } = window.BRAK_DATA;
+    const frettir = getCombinedNews();
     const isEn = state.lang === 'en';
 
     const filtered = frettir.filter(item => {
       const matchesCategory = state.newsFilter === 'all' || item.category.toLowerCase() === state.newsFilter.toLowerCase();
       const searchLower = state.newsSearch.toLowerCase();
-      const title = (isEn ? item.titleEn : item.title).toLowerCase();
-      const summary = (isEn ? item.summaryEn : item.summary).toLowerCase();
+      const title = (isEn ? item.titleEn : item.title || '').toLowerCase();
+      const summary = (isEn ? item.summaryEn : item.summary || '').toLowerCase();
       const author = ((isEn ? item.authorEn : item.author) || '').toLowerCase();
       const matchesSearch = !state.newsSearch || title.includes(searchLower) || summary.includes(searchLower) || author.includes(searchLower);
       return matchesCategory && matchesSearch;
@@ -466,33 +594,9 @@
       return;
     }
 
-    elements.newsContainer.innerHTML = filtered.map(item => `
-      <div class="news-card">
-        ${item.image ? `
-          <div class="news-img-box ${item.isPoster ? 'is-poster' : ''}">
-            <img class="news-img" src="${item.image}" alt="${isEn ? item.titleEn : item.title}" loading="lazy" />
-          </div>
-        ` : `
-          <div class="news-img-box" style="background: linear-gradient(135deg, var(--color-navy) 0%, var(--color-navy-muted) 100%); display:flex; align-items:center; justify-content:center; color:#ffffff; font-weight:800; font-size:1.1rem; padding:0 1rem; text-align:center;">
-            <span>${t('brandFullName')}</span>
-          </div>
-        `}
-        <div class="news-body">
-          <div class="news-meta">
-            <span class="news-cat-tag">${isEn ? item.categoryEn : item.category}</span>
-            <span>📅 ${item.date}</span>
-          </div>
-          <h3 class="news-title">${isEn ? item.titleEn : item.title}</h3>
-          <p class="news-summary">${isEn ? item.summaryEn : item.summary}</p>
-          <div class="news-footer">
-            <span class="news-author">${item.author ? `${t('authorPrefix')} ${isEn ? item.authorEn : item.author}` : ''}</span>
-            <button class="news-read-btn" data-news-id="${item.id}">
-              ${t('readMore')}
-            </button>
-          </div>
-        </div>
-      </div>
-    `).join('');
+    elements.newsContainer.innerHTML = filtered
+      .map(item => renderNewsCardHtml(item, isEn, 'data-news-id'))
+      .join('');
 
     elements.newsContainer.querySelectorAll('.news-read-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -518,21 +622,42 @@
   }
 
   function openNewsModal(id) {
-    const news = window.BRAK_DATA.frettir.find(f => f.id === id);
+    const news = getCombinedNews().find(f => f.id === id);
     if (!news) return;
     const isEn = state.lang === 'en';
+    const rawTitle = isEn ? news.titleEn : news.title;
+    const title = rawTitle || (news.isInstagram ? t('igDefaultTitle') : '');
+    const modalImg = news.largeImage || news.image;
 
-    elements.generalModalTitle.textContent = isEn ? news.titleEn : news.title;
+    let mediaHtml = '';
+    if (news.isInstagram && news.childImages && news.childImages.length > 1) {
+      mediaHtml = `
+        <div class="news-modal-gallery">
+          ${news.childImages.map(src => `<img src="${src}" alt="${escapeHtml(title)}" loading="lazy" />`).join('')}
+        </div>
+      `;
+    } else if (modalImg) {
+      mediaHtml = `<img src="${modalImg}" alt="${escapeHtml(title)}" style="max-height:${news.isPoster ? '520px' : '320px'}; width:100%; object-fit:contain; border-radius:var(--radius-md); margin-bottom:1.25rem; background-color:#0f172a;" />`;
+    }
+
+    elements.generalModalTitle.textContent = title;
     elements.generalModalBody.innerHTML = `
       <div style="font-size:0.8125rem; color:var(--text-muted); margin-bottom:1rem; display:flex; gap:1rem; flex-wrap:wrap;">
-        <span>📅 ${news.date} ${news.time ? (isEn ? `at ${news.time}` : `kl. ${news.time}`) : ''}</span>
-        <span>🏷️ ${isEn ? news.categoryEn : news.category}</span>
-        ${news.author ? `<span>✍️ ${isEn ? news.authorEn : news.author}</span>` : ''}
+        <span>📅 ${escapeHtml(news.date)} ${news.time ? (isEn ? `at ${escapeHtml(news.time)}` : `kl. ${escapeHtml(news.time)}`) : ''}</span>
+        <span>🏷️ ${escapeHtml(isEn ? news.categoryEn : news.category)}</span>
+        ${news.author ? `<span>✍️ ${escapeHtml(isEn ? news.authorEn : news.author)}</span>` : ''}
       </div>
-      ${news.image ? `<img src="${news.image}" alt="${isEn ? news.titleEn : news.title}" style="max-height:${news.isPoster ? '460px' : '300px'}; width:100%; object-fit:contain; border-radius:var(--radius-md); margin-bottom:1.5rem; background-color:#f8fafc;" />` : ''}
+      ${mediaHtml}
       <div style="font-size:1rem; line-height:1.7; color:var(--text-main);" class="news-modal-text">
         ${isEn ? news.contentEn : news.content}
       </div>
+      ${news.permalink ? `
+        <div style="margin-top:1.25rem;">
+          <a href="${escapeHtml(news.permalink)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+            ${t('igViewPost')}
+          </a>
+        </div>
+      ` : ''}
     `;
     elements.generalModalBackdrop.classList.add('open');
   }

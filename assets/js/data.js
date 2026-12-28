@@ -19,7 +19,8 @@ window.BRAK_DATA = {
       kt: "570177-0369"
     },
     motto: "“ Styðjum göfugt starf í verki, stöndum vörð um okkar merki ,,”",
-    mottoEn: "“ Supporting a noble cause in action, standing guard over our emblem ”"
+    mottoEn: "“ Supporting a noble cause in action, standing guard over our emblem ”",
+    instagramFeedUrl: "https://feeds.behold.so/r5kEDb4Ek1cOFDQjU9jF"
   },
 
   i18n: {
@@ -101,6 +102,9 @@ window.BRAK_DATA = {
       newsEmpty: "Engar fréttir fundust sem passa við leitina.",
       newsReset: "Endurstilla síu",
       authorPrefix: "Höfundur:",
+      igDefaultTitle: "Tilkynning á Instagram",
+      igViewPost: "Skoða á Instagram ↗",
+      igOpenPost: "Skoða →",
 
       aidBadge: "Heilræði & Öryggi",
       aidTitle: "Skyndihjálp",
@@ -240,6 +244,9 @@ window.BRAK_DATA = {
       newsEmpty: "No news articles matched your search.",
       newsReset: "Reset filter",
       authorPrefix: "Author:",
+      igDefaultTitle: "Instagram Update",
+      igViewPost: "View on Instagram ↗",
+      igOpenPost: "View →",
 
       aidBadge: "Safety & Guidance",
       aidTitle: "First Aid",
