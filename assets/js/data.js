@@ -311,7 +311,7 @@ window.BRAK_DATA = {
         { icon: "🏕️", title: "Útivist & Landshlutamót", desc: "Dagsferðir, vetrarskálaferðir, vettvangsæfingar og þátttaka í landshlutamótum Landsbjargar með unglingadeildum annarra sveita." },
         { icon: "🤝", title: "Félagslíf", desc: "Vikulegir fundir á Fitjum 2 og samvera sem eflir vináttu, ábyrgð og liðsheild." },
         { icon: "💰", title: "Fjáröflun", desc: "Tökum að okkur fjáröflunarverkefnum." },
-        { icon: "✨", title: "Annað", desc: "Fjölbreytt verkefni, kynningar og aðstoð við björgunarsveitirnar Brák, Ok og Heiðar við ýmis tækifæri." }
+        { icon: "✨", title: "Annað", desc: "Leikir og dansar, fjölbreytt verkefni, kynningar og aðstoð við björgunarsveitirnar Brák, Ok og Heiðar við ýmis tækifæri." }
       ],
       en: [
         { icon: "🧭", title: "Navigation & Mountaineering", desc: "Map and compass, GPS devices, rope work, crevasses, and safe travel in Icelandic nature across all seasons." },
@@ -320,7 +320,7 @@ window.BRAK_DATA = {
         { icon: "🏕️", title: "Outdoors & Regional Meets", desc: "Day trips, winter cabin expeditions, field exercises, and regional ICE-SAR youth gatherings with neighboring teams." },
         { icon: "🤝", title: "Community & Teamwork", desc: "Weekly meetings at Fitjar 2 and social activities that build friendship, responsibility, and team spirit." },
         { icon: "💰", title: "Fundraising", desc: "We take on community fundraising projects." },
-        { icon: "✨", title: "Other Activities", desc: "Diverse projects, demonstrations, and assisting the Brák, Ok, and Heiðar rescue teams on various occasions." }
+        { icon: "✨", title: "Other Activities", desc: "Games and dances, diverse projects, demonstrations, and assisting the Brák, Ok, and Heiðar rescue teams on various occasions." }
       ]
     }
   },
